@@ -105,6 +105,17 @@
         .status-card tbody tr.cur { outline:3px solid var(--accent-color); outline-offset:-3px; }
         .status-card td.ok { background:#e9f7ef; color:#1e8449; font-weight:700; }
         .status-card td.no { background:#fdecea; color:#c0392b; font-weight:700; }
+        #inc-card h3 { margin:0 0 10px; font-size:16px; }
+        .inc-tabs { display:flex; gap:6px; margin-bottom:12px; }
+        .inc-tabs button { flex:1; padding:10px 4px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; cursor:pointer; font-size:12px; font-weight:700; color:#334155; }
+        .inc-tabs button.on { background:var(--accent-color); color:#fff; border-color:var(--accent-color); }
+        .inc-class { font-size:13px; color:#475569; margin-bottom:12px; font-weight:600; }
+        #inc-form input, #inc-form select { width:100%; padding:12px; border:1px solid #ccc; border-radius:4px; font-size:16px; box-sizing:border-box; }
+        .inc-info { margin-top:6px; font-size:14px; font-weight:600; color:#1e8449; }
+        .inc-info.bad { color:#c0392b; }
+        .inc-msg { display:none; margin-top:10px; padding:10px; border-radius:6px; background:#e9f7ef; color:#1e8449; font-weight:700; text-align:center; }
+        .inc-h { margin:14px 0 6px; font-size:13px; font-weight:700; color:#475569; }
+        .inc-row { padding:8px 10px; border-left:4px solid var(--accent-color); background:#f8fafc; margin-bottom:6px; border-radius:4px; font-size:14px; }
     </style>
 </head>
 <body>
@@ -161,6 +172,47 @@
         </form>
     </div>
 
+    <div class="card" id="inc-card">
+        <h3 id="inc-title"></h3>
+        <div class="inc-tabs" id="inc-tabs">
+            <button type="button" data-type="late"></button>
+            <button type="button" data-type="excused"></button>
+            <button type="button" data-type="teacher"></button>
+        </div>
+        <div class="inc-class" id="inc-class"></div>
+        <form id="inc-form">
+            <div class="form-group">
+                <label id="inc-lbl-name"></label>
+                <input type="text" id="inc-name" autocomplete="off" required>
+            </div>
+            <div class="form-group" data-for="late">
+                <label id="inc-lbl-time"></label>
+                <input type="time" id="inc-time">
+                <div class="inc-info" id="inc-lateinfo"></div>
+            </div>
+            <div class="form-group" data-for="excused">
+                <label id="inc-lbl-reason"></label>
+                <input type="text" id="inc-reason" list="inc-reasons" autocomplete="off">
+                <datalist id="inc-reasons"></datalist>
+                <div class="info-note" id="inc-note-exc"></div>
+            </div>
+            <div class="form-group" data-for="teacher">
+                <label id="inc-lbl-lesson"></label>
+                <select id="inc-lesson">
+                    <option>1</option><option>2</option><option>3</option><option>4</option>
+                    <option>5</option><option>6</option><option>7</option><option>8</option>
+                </select>
+            </div>
+            <div class="form-group" data-for="teacher">
+                <label id="inc-lbl-note"></label>
+                <input type="text" id="inc-note" autocomplete="off">
+            </div>
+            <button type="submit" class="btn-submit" id="inc-btn"></button>
+        </form>
+        <div class="inc-msg" id="inc-msg"></div>
+        <div id="inc-list"></div>
+    </div>
+
     <div class="card status-card" id="status-card" style="display:none">
         <h3 id="st-title"></h3>
         <div class="hint" id="st-hint"></div>
@@ -173,7 +225,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, doc, setDoc, collection, onSnapshot, runTransaction, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, collection, onSnapshot, runTransaction, query, where, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
         projectId: "qr-code-hujamov"
@@ -205,7 +257,18 @@
             statusTitle: "📋 Состояние классов сегодня",
             statusHint: "Нажмите на класс, чтобы выбрать его. ✓ — отправлено, — не отправлено.",
             notTakenFor: "⏳ Не отправлены за {n}-урок",
-            allDone: "✅ Все классы смены уже отправили {n}-урок."
+            allDone: "✅ Все классы смены уже отправили {n}-урок.",
+            incTitle: "📝 Опоздавшие · по причине · учителя",
+            tab_late: "⏰ Опоздал", tab_excused: "📝 По причине", tab_teacher: "👨‍🏫 Учитель",
+            nameStudent: "ФИО ученика", nameTeacher: "ФИО учителя",
+            arrivedAt: "Время прихода (ставится автоматически)", startAt: "Начало урока", lateBy: "Опоздание", min: "мин",
+            onTime: "Пришёл не позже начала урока — это не опоздание", onTimeBlock: "Время прихода не позже начала урока — опоздания нет.",
+            reasonLbl: "Причина отсутствия", reasonNote: "Такие ученики автоматически засчитываются в посещаемость.",
+            reasons: ["Болезнь (справка)", "Семейные обстоятельства", "Олимпиада / соревнование", "Приём у врача", "Разрешение администрации"],
+            lessonLbl: "Урок, на который учитель не зашёл", noteLbl: "Примечание (необязательно)",
+            btnLate: "Добавить опоздавшего", btnExcused: "Добавить (по причине)", btnTeacher: "Добавить учителя",
+            pickClass: "Сначала выберите класс выше", nameReq: "Введите ФИО (минимум 3 символа)", reasonReq: "Укажите причину",
+            dupInc: "Такая запись уже есть за сегодня", incSaved: "✅ Добавлено", todayList: "Сегодня в этом классе:", lessonWord: "урок"
         },
         kg: {
             appTitle: "Катышууну киргизүү",
@@ -229,7 +292,18 @@
             statusTitle: "📋 Бүгүнкү класстардын абалы",
             statusHint: "Тандоо үчүн класска басыңыз. ✓ — жөнөтүлдү, — жөнөтүлө элек.",
             notTakenFor: "⏳ {n}-сабак жөнөтүлө элек",
-            allDone: "✅ Нөөмөттөгү бардык класстар {n}-сабакты жөнөттү."
+            allDone: "✅ Нөөмөттөгү бардык класстар {n}-сабакты жөнөттү.",
+            incTitle: "📝 Кечиккендер · себептүү · мугалимдер",
+            tab_late: "⏰ Кечикти", tab_excused: "📝 Себептүү", tab_teacher: "👨‍🏫 Мугалим",
+            nameStudent: "Окуучунун ФАА", nameTeacher: "Мугалимдин ФАА",
+            arrivedAt: "Келген убакыт (автоматтык коюлат)", startAt: "Сабактын башталышы", lateBy: "Кечигүү", min: "мин",
+            onTime: "Сабак башталганга чейин келген — кечиккен эмес", onTimeBlock: "Келген убакыт сабактын башталышынан кеч эмес — кечиккен эмес.",
+            reasonLbl: "Келбей калуу себеби", reasonNote: "Мындай окуучулар катышууга автоматтык эсептелет.",
+            reasons: ["Оору (справка)", "Үй-бүлөлүк жагдай", "Олимпиада / мелдеш", "Дарыгерге бару", "Администрациянын уруксаты"],
+            lessonLbl: "Мугалим кирбеген сабак", noteLbl: "Эскертүү (милдеттүү эмес)",
+            btnLate: "Кечиккенди кошуу", btnExcused: "Кошуу (себептүү)", btnTeacher: "Мугалимди кошуу",
+            pickClass: "Адегенде жогордон класс тандаңыз", nameReq: "ФАА жазыңыз (кеминде 3 белги)", reasonReq: "Себепти жазыңыз",
+            dupInc: "Бул жазуу бүгүн мурун эле бар", incSaved: "✅ Кошулду", todayList: "Бүгүн бул класста:", lessonWord: "сабак"
         }
     };
 
@@ -354,7 +428,7 @@
 
         if (!className) {
             box.style.display = 'none'; warn.style.display = 'none'; btn.disabled = false;
-            renderStatus();
+            renderStatus(); renderInc();
             return;
         }
         if (autoPick) {                       // sinf almashganda birinchi bo'sh darsni tanlaydi
@@ -382,12 +456,125 @@
             warn.style.display = 'none';
         }
         btn.disabled = chosenSent;
-        renderStatus();
+        renderStatus(); renderInc();
     }
 
     el('shift-select').addEventListener('change', () => { autoPick = true; fillClassSelect(); });
     el('class-select').addEventListener('change', () => { autoPick = true; renderLive(); });
     el('lesson-type').addEventListener('change', renderLive);
+
+    // ---------- Кечиккандар / сабабли келмаганлар / дарсга кирмаган ўқитувчилар ----------
+    let incData = [];
+    let incType = 'late';
+    let timeTouched = false;
+
+    onSnapshot(query(collection(db, "incidents"), where("date", "==", todayStr())), (snap) => {
+        incData = [];
+        snap.forEach(d => incData.push({ id: d.id, ...d.data() }));
+        renderInc();
+    });
+
+    const START_MIN = { '1': 8 * 60, '2': 13 * 60 };      // 1-смена 08:00, 2-смена 13:00
+    const START_TXT = { '1': '08:00', '2': '13:00' };
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const nowHHMM = () => { const d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+    const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+    const lateMinutes = () => {
+        const tm = el('inc-time').value;
+        return tm ? toMin(tm) - START_MIN[el('shift-select').value] : 0;
+    };
+    el('inc-time').value = nowHHMM();
+    setInterval(() => {                       // foydalanuvchi tegmaguncha joriy vaqt avtomatik yangilanadi
+        if (!timeTouched) { el('inc-time').value = nowHHMM(); renderInc(); }
+    }, 15000);
+    el('inc-time').addEventListener('input', () => { timeTouched = true; renderInc(); });
+    el('inc-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        incType = b.dataset.type;
+        renderInc();
+    });
+
+    function renderInc() {
+        const t = translations[currentLang];
+        const shift = el('shift-select').value, cls = el('class-select').value;
+        const mine = incData.filter(x => x.shift === shift && x.className === cls);
+
+        el('inc-title').textContent = t.incTitle;
+        document.querySelectorAll('#inc-tabs button').forEach(b => {
+            const ty = b.dataset.type;
+            b.className = ty === incType ? 'on' : '';
+            b.textContent = `${t['tab_' + ty]} (${mine.filter(x => x.type === ty).length})`;
+        });
+        document.querySelectorAll('#inc-form [data-for]').forEach(x => {
+            x.style.display = x.dataset.for.split(' ').includes(incType) ? 'block' : 'none';
+        });
+        el('inc-class').textContent = cls ? `${t.lblClass}: ${cls} · ${t.lblShift}: ${shift}` : t.pickClass;
+        el('inc-lbl-name').textContent = incType === 'teacher' ? t.nameTeacher : t.nameStudent;
+        el('inc-lbl-time').textContent = t.arrivedAt;
+        el('inc-lbl-reason').textContent = t.reasonLbl;
+        el('inc-note-exc').textContent = t.reasonNote;
+        el('inc-lbl-lesson').textContent = t.lessonLbl;
+        el('inc-lbl-note').textContent = t.noteLbl;
+        el('inc-reasons').innerHTML = t.reasons.map(r => `<option value="${escH(r)}">`).join('');
+        el('inc-btn').textContent = incType === 'late' ? t.btnLate : incType === 'excused' ? t.btnExcused : t.btnTeacher;
+
+        const mins = lateMinutes();
+        el('inc-lateinfo').innerHTML = mins > 0
+            ? `${t.startAt}: <b>${START_TXT[shift]}</b> · ${t.lateBy}: <b>${mins} ${t.min}</b>`
+            : t.onTime;
+        el('inc-lateinfo').className = 'inc-info' + (mins > 0 ? ' bad' : '');
+
+        const list = mine.filter(x => x.type === incType).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        el('inc-list').innerHTML = list.length ? `<div class="inc-h">${t.todayList}</div>` + list.map(x => {
+            let d = '';
+            if (x.type === 'late') d = `${escH(x.time)} (+${x.minutes} ${t.min})`;
+            else if (x.type === 'excused') d = escH(x.reason);
+            else d = `${x.lesson}-${t.lessonWord}${x.note ? ' · ' + escH(x.note) : ''}`;
+            return `<div class="inc-row"><b>${escH(x.name)}</b> — ${d}</div>`;
+        }).join('') : '';
+    }
+
+    el('inc-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = translations[currentLang];
+        const shift = el('shift-select').value, className = el('class-select').value;
+        const name = el('inc-name').value.trim().replace(/\s+/g, ' ');
+        if (!className) return alert(t.pickClass);
+        if (name.length < 3) return alert(t.nameReq);
+
+        const data = { type: incType, date: todayStr(), shift, className, name, createdAt: Date.now() };
+        if (incType === 'late') {
+            const mins = lateMinutes();
+            if (mins <= 0) return alert(t.onTimeBlock);
+            data.time = el('inc-time').value;
+            data.minutes = mins;
+        } else if (incType === 'excused') {
+            const r = el('inc-reason').value.trim();
+            if (!r) return alert(t.reasonReq);
+            data.reason = r;
+        } else {
+            data.lesson = el('inc-lesson').value;
+            data.note = el('inc-note').value.trim();
+        }
+        const key = (x) => [x.type, x.shift, x.className, x.name.toLowerCase(), x.type === 'teacher' ? x.lesson : ''].join('|');
+        if (incData.some(x => key(x) === key(data))) return alert(t.dupInc);
+
+        const btn = el('inc-btn');
+        btn.disabled = true;
+        try {
+            await addDoc(collection(db, "incidents"), data);
+            el('inc-name').value = ''; el('inc-reason').value = ''; el('inc-note').value = '';
+            timeTouched = false; el('inc-time').value = nowHHMM();
+            const m = el('inc-msg'); m.textContent = t.incSaved; m.style.display = 'block';
+            setTimeout(() => m.style.display = 'none', 2500);
+        } catch (err) {
+            alert("Xatolik yuz berdi: " + err.message);
+        } finally {
+            btn.disabled = false;
+            renderInc();
+        }
+    });
 
     window.switchLang = function(lang) {
         currentLang = lang;
