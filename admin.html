@@ -93,11 +93,18 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
   <button class="btn g" onclick="window.print()" data-t="print">🖨 Печать</button>
  </div>
  <div class="tr"><table>
-  <thead><tr><th>№</th><th data-t="cls">Класс</th><th data-t="teacher">Руководитель</th><th data-t="tot">Всего</th><th data-t="l1">1-урок</th><th data-t="l2">2-урок</th><th data-t="late">Опоздали</th><th data-t="latep">Опазд. %</th><th data-t="l6">6-урок</th><th data-t="esc">Сбежали</th><th data-t="rate">Посещ. %</th><th class="noprint"></th></tr></thead>
+  <thead><tr><th>№</th><th data-t="cls">Класс</th><th data-t="teacher">Руководитель</th><th data-t="tot">Всего</th><th data-t="l1">1-урок</th><th data-t="l2">2-урок</th><th data-t="late">Опоздали</th><th data-t="latep">Опазд. %</th><th data-t="l6">6-урок</th><th data-t="esc">Сбежали</th><th data-t="exc">По причине</th><th data-t="rate">Посещ. %</th><th class="noprint"></th></tr></thead>
   <tbody id="d-body"></tbody><tfoot><tr class="tot" id="d-tot"></tr></tfoot>
  </table></div>
  <p class="note" id="d-note"></p>
  <p class="note noprint" data-t="dayHint">✏️ — изменить данные класса, ➕ — добавить пропущенный класс. Выберите нужную дату (вчера, сегодня) сверху.</p>
+ <div id="i-top"></div>
+ <div class="sec" data-t="incLate">⏰ Опоздавшие ученики</div>
+ <div class="tr"><table><thead><tr><th>№</th><th data-t="thName">ФИО</th><th data-t="cls">Класс</th><th data-t="thTime">Пришёл</th><th data-t="thMin">Опоздание</th><th class="noprint"></th></tr></thead><tbody id="i-late"></tbody></table></div>
+ <div class="sec" data-t="incExc">📝 Не пришли по уважительной причине</div>
+ <div class="tr"><table><thead><tr><th>№</th><th data-t="thName">ФИО</th><th data-t="cls">Класс</th><th data-t="thReason">Причина</th><th class="noprint"></th></tr></thead><tbody id="i-exc"></tbody></table></div>
+ <div class="sec" data-t="incTeach">👨‍🏫 Учителя, не зашедшие на урок</div>
+ <div class="tr"><table><thead><tr><th>№</th><th data-t="thName">ФИО</th><th data-t="cls">Класс</th><th data-t="thLesson">Урок</th><th data-t="thNote">Примечание</th><th class="noprint"></th></tr></thead><tbody id="i-teach"></tbody></table></div>
 </div>
 </section>
 
@@ -117,6 +124,8 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
  <div class="sec" data-t="worst">⚠️ ТОП-3 худших классов</div><div class="grid" id="g-worst"></div>
  <div class="sec" data-t="mlate">⏰ Больше всех опоздали</div><div class="grid" id="g-late"></div>
  <div class="sec" data-t="mesc">🏃 Больше всех сбежали</div><div class="grid" id="g-esc"></div>
+ <div class="sec" data-t="topLate">⏰ Самые опаздывающие ученики (за неделю)</div><div class="grid" id="g-ls"></div>
+ <div class="sec" data-t="teachSkips">👨‍🏫 Учителя, не зашедшие на урок (за неделю)</div><div class="grid" id="g-ts"></div>
  <div class="sec" data-t="detail">Подробно по классам</div>
  <div class="tr"><table><thead id="w-head"></thead><tbody id="w-body"></tbody><tfoot><tr class="tot" id="w-tot"></tr></tfoot></table></div>
  <p class="note" data-t="wnote">Посещаемость за день = 2-урок / всего учеников. Воскресенье не учитывается.</p>
@@ -164,8 +173,16 @@ import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, deleteFie
 const db = getFirestore(initializeApp({ projectId: "qr-code-hujamov" }));
 
 const T = {
-ru:{title:"Панель директора",tDay:"📊 День",tWeek:"🏆 Неделя",tCls:"⚙️ Классы",date:"Дата:",refresh:"Обновить",print:"🖨 Печать",cls:"Класс",teacher:"Руководитель",tot:"Всего",l1:"1-урок",l2:"2-урок",late:"Опоздали",latep:"Опазд. %",l6:"6-урок",esc:"Сбежали",rate:"Посещ. %",anyDate:"Любая дата недели:",prev:"← Пред.",next:"След. →",best:"🏆 ТОП-3 лучших классов",worst:"⚠️ ТОП-3 худших классов",mlate:"⏰ Больше всех опоздали",mesc:"🏃 Больше всех сбежали",detail:"Подробно по классам",wnote:"Посещаемость за день = 2-урок / всего учеников. Воскресенье не учитывается.",manage:"Классы, руководители и количество учеников",add:"Добавить класс",mnote:"Показаны классы выбранной смены. Если класс уже есть, он обновится.",teacherPh:"Руководитель",sum:"Итого",notsent:"Ещё не отправили",online:"● Онлайн, данные обновляются сами",offline:"● Нет связи с базой",del:"Удалить",confirm:"Удалить класс",fill:"Введите класс и количество учеников",nocls:"В этой смене нет классов",avg:"Средн. %",days:"Дней",kAvg:"Средняя посещаемость",kLate:"Всего опозданий",kEsc:"Всего сбежавших",kCls:"Классов сдали",wk:"Недельный отчёт посещаемости",dy:"Дневной отчёт посещаемости",sh:"смена",lt:"опозд.",es:"сбеж.",noData:"Нет данных",dn:["Пн","Вт","Ср","Чт","Пт","Сб"],pending:"Не сдали: ",prevDay:"← День",nextDay:"День →",todayBtn:"Сегодня",addAtt:"Добавить",save:"Сохранить",cancel:"Отмена",delAtt:"Удалить запись",mhint:"Оставьте поле пустым, если данных нет.",tooMany:"Число больше, чем учеников в классе",fillOne:"Введите хотя бы одно число",delConfirm:"Удалить запись посещаемости за этот день?",dayHint:"✏️ — изменить данные класса, ➕ — добавить пропущенный класс. Выберите нужную дату (вчера, сегодня) сверху."},
-kg:{title:"Директор панели",tDay:"📊 Күн",tWeek:"🏆 Жума",tCls:"⚙️ Класстар",date:"Күнү:",refresh:"Жаңыртуу",print:"🖨 Басып чыгаруу",cls:"Класс",teacher:"Жетекчи",tot:"Жалпы",l1:"1-сабак",l2:"2-сабак",late:"Кечиккен",latep:"Кечигүү %",l6:"6-сабак",esc:"Качкан",rate:"Катышуу %",anyDate:"Жуманын каалаган күнү:",prev:"← Мурунку",next:"Кийинки →",best:"🏆 ТОП-3 мыкты класс",worst:"⚠️ ТОП-3 начар класс",mlate:"⏰ Эң көп кечиккендер",mesc:"🏃 Эң көп качкандар",detail:"Класстар боюнча толук",wnote:"Бир күндүк катышуу = 2-сабак / жалпы окуучу. Жекшемби эсептелбейт.",manage:"Класстар, жетекчилер жана окуучулардын саны",add:"Класс кошуу",mnote:"Тандалган нөөмөттүн класстары көрсөтүлгөн. Класс бар болсо, жаңыланат.",teacherPh:"Жетекчи",sum:"Жыйынтык",notsent:"Дагы жөнөткөн жок",online:"● Онлайн, маалымат өзү жаңырат",offline:"● Базага байланыш жок",del:"Өчүрүү",confirm:"Классты өчүрүү",fill:"Класс жана окуучулардын санын киргизиңиз",nocls:"Бул нөөмөттө класс жок",avg:"Орточо %",days:"Күн",kAvg:"Орточо катышуу",kLate:"Бардык кечигүү",kEsc:"Бардык качкан",kCls:"Берген класстар",wk:"Жумалык катышуу отчёту",dy:"Күндүк катышуу отчёту",sh:"нөөмөт",lt:"кечикти",es:"качты",noData:"Маалымат жок",dn:["Дүй","Шей","Шар","Бей","Жум","Ишм"],pending:"Бере элек: ",prevDay:"← Күн",nextDay:"Күн →",todayBtn:"Бүгүн",addAtt:"Кошуу",save:"Сактоо",cancel:"Жокко чыгаруу",delAtt:"Жазууну өчүрүү",mhint:"Маалымат жок болсо, талааны бош калтырыңыз.",tooMany:"Сан класстагы окуучулардан көп",fillOne:"Жок дегенде бир санды киргизиңиз",delConfirm:"Бул күндүн катышуу жазуусун өчүрүү?",dayHint:"✏️ — класстын маалыматын өзгөртүү, ➕ — калып кеткен классты кошуу. Керектүү күндү (кечээ, бүгүн) жогортон тандаңыз."}
+ru:{title:"Панель директора",tDay:"📊 День",tWeek:"🏆 Неделя",tCls:"⚙️ Классы",date:"Дата:",refresh:"Обновить",print:"🖨 Печать",cls:"Класс",teacher:"Руководитель",tot:"Всего",l1:"1-урок",l2:"2-урок",late:"Опоздали",latep:"Опазд. %",l6:"6-урок",esc:"Сбежали",rate:"Посещ. %",anyDate:"Любая дата недели:",prev:"← Пред.",next:"След. →",best:"🏆 ТОП-3 лучших классов",worst:"⚠️ ТОП-3 худших классов",mlate:"⏰ Больше всех опоздали",mesc:"🏃 Больше всех сбежали",detail:"Подробно по классам",wnote:"Посещаемость за день = (2-урок + не пришли по уважительной причине) / всего учеников. Воскресенье не учитывается.",manage:"Классы, руководители и количество учеников",add:"Добавить класс",mnote:"Показаны классы выбранной смены. Если класс уже есть, он обновится.",teacherPh:"Руководитель",sum:"Итого",notsent:"Ещё не отправили",online:"● Онлайн, данные обновляются сами",offline:"● Нет связи с базой",del:"Удалить",confirm:"Удалить класс",fill:"Введите класс и количество учеников",nocls:"В этой смене нет классов",avg:"Средн. %",days:"Дней",kAvg:"Средняя посещаемость",kLate:"Всего опозданий",kEsc:"Всего сбежавших",kCls:"Классов сдали",wk:"Недельный отчёт посещаемости",dy:"Дневной отчёт посещаемости",sh:"смена",lt:"опозд.",es:"сбеж.",noData:"Нет данных",dn:["Пн","Вт","Ср","Чт","Пт","Сб"],pending:"Не сдали: ",prevDay:"← День",nextDay:"День →",todayBtn:"Сегодня",addAtt:"Добавить",save:"Сохранить",cancel:"Отмена",delAtt:"Удалить запись",mhint:"Оставьте поле пустым, если данных нет.",tooMany:"Число больше, чем учеников в классе",fillOne:"Введите хотя бы одно число",delConfirm:"Удалить запись посещаемости за этот день?",dayHint:"✏️ — изменить данные класса, ➕ — добавить пропущенный класс. Выберите нужную дату (вчера, сегодня) сверху.",exc:"По причине",
+incLate:"⏰ Опоздавшие ученики",incExc:"📝 Не пришли по уважительной причине",incTeach:"👨‍🏫 Учителя, не зашедшие на урок",
+thName:"ФИО",thTime:"Пришёл",thMin:"Опоздание",thReason:"Причина",thLesson:"Урок",thNote:"Примечание",min:"мин",noInc:"Нет записей",
+topDay:"Больше всех опоздал сегодня",topLate:"⏰ Самые опаздывающие ученики (за неделю)",times:"раз",kExc:"По причине",
+teachSkips:"👨‍🏫 Учителя, не зашедшие на урок (за неделю)",delInc:"Удалить запись?"},
+kg:{title:"Директор панели",tDay:"📊 Күн",tWeek:"🏆 Жума",tCls:"⚙️ Класстар",date:"Күнү:",refresh:"Жаңыртуу",print:"🖨 Басып чыгаруу",cls:"Класс",teacher:"Жетекчи",tot:"Жалпы",l1:"1-сабак",l2:"2-сабак",late:"Кечиккен",latep:"Кечигүү %",l6:"6-сабак",esc:"Качкан",rate:"Катышуу %",anyDate:"Жуманын каалаган күнү:",prev:"← Мурунку",next:"Кийинки →",best:"🏆 ТОП-3 мыкты класс",worst:"⚠️ ТОП-3 начар класс",mlate:"⏰ Эң көп кечиккендер",mesc:"🏃 Эң көп качкандар",detail:"Класстар боюнча толук",wnote:"Күндүк катышуу = (2-сабак + себептүү келбегендер) / жалпы окуучулар. Жекшемби эсепке алынбайт.",manage:"Класстар, жетекчилер жана окуучулардын саны",add:"Класс кошуу",mnote:"Тандалган нөөмөттүн класстары көрсөтүлгөн. Класс бар болсо, жаңыланат.",teacherPh:"Жетекчи",sum:"Жыйынтык",notsent:"Дагы жөнөткөн жок",online:"● Онлайн, маалымат өзү жаңырат",offline:"● Базага байланыш жок",del:"Өчүрүү",confirm:"Классты өчүрүү",fill:"Класс жана окуучулардын санын киргизиңиз",nocls:"Бул нөөмөттө класс жок",avg:"Орточо %",days:"Күн",kAvg:"Орточо катышуу",kLate:"Бардык кечигүү",kEsc:"Бардык качкан",kCls:"Берген класстар",wk:"Жумалык катышуу отчёту",dy:"Күндүк катышуу отчёту",sh:"нөөмөт",lt:"кечикти",es:"качты",noData:"Маалымат жок",dn:["Дүй","Шей","Шар","Бей","Жум","Ишм"],pending:"Бере элек: ",prevDay:"← Күн",nextDay:"Күн →",todayBtn:"Бүгүн",addAtt:"Кошуу",save:"Сактоо",cancel:"Жокко чыгаруу",delAtt:"Жазууну өчүрүү",mhint:"Маалымат жок болсо, талааны бош калтырыңыз.",tooMany:"Сан класстагы окуучулардан көп",fillOne:"Жок дегенде бир санды киргизиңиз",delConfirm:"Бул күндүн катышуу жазуусун өчүрүү?",dayHint:"✏️ — класстын маалыматын өзгөртүү, ➕ — калып кеткен классты кошуу. Керектүү күндү (кечээ, бүгүн) жогортон тандаңыз.",exc:"Себептүү",
+incLate:"⏰ Кечиккен окуучулар",incExc:"📝 Себептүү келбегендер",incTeach:"👨‍🏫 Сабакка кирбеген мугалимдер",
+thName:"ФАА",thTime:"Келди",thMin:"Кечигүү",thReason:"Себеби",thLesson:"Сабак",thNote:"Эскертүү",min:"мин",noInc:"Жазуу жок",
+topDay:"Бүгүн эң көп кечиккен",topLate:"⏰ Эң көп кечиккен окуучулар (жумасына)",times:"жолу",kExc:"Себептүү",
+teachSkips:"👨‍🏫 Сабакка кирбеген мугалимдер (жумасына)",delInc:"Жазууну өчүрөбү?"}
 };
 let L='ru', classes=[], att=[], online=true;
 const $=id=>document.getElementById(id), t=k=>T[L][k];
@@ -179,8 +196,10 @@ const pct=(a,b)=>b>0?Math.round(a/b*100):0;
 const id=c=>`${c.shift}_${c.className}`;
 const nn=x=>(x===undefined||x===null)?null:x;
 const dash=x=>x===null?'<span class="mu">—</span>':x;
-function calc(a,total){const l1=nn(a.l1),l2=nn(a.l2),l6=nn(a.l6);
- return {l1,l2,l6,late:(l1!==null&&l2!==null)?Math.max(0,l2-l1):null,esc:(l2!==null&&l6!==null)?Math.max(0,l2-l6):null,rate:l2!==null?pct(l2,total):null}}
+const exN=(date,sh,cls)=>inc.filter(x=>x.type==='excused'&&x.date===date&&x.shift===sh&&x.className===cls).length;
+function calc(a,total,ex=0){const l1=nn(a.l1),l2=nn(a.l2),l6=nn(a.l6);
+ const eff=l2!==null?Math.min(total,l2+ex):null;
+ return {l1,l2,l6,ex,eff,late:(l1!==null&&l2!==null)?Math.max(0,l2-l1):null,esc:(l2!==null&&l6!==null)?Math.max(0,l2-l6):null,rate:eff!==null?pct(eff,total):null}}
 $('dday').value=today(); $('dweek').value=today();
 
 window.tab=n=>{['day','week','cls'].forEach(x=>{$('p-'+x).classList.toggle('on',x===n);$('b-'+x).classList.toggle('on',x===n)})};
@@ -192,6 +211,8 @@ window.switchLang=l=>{L=l;
 function setStatus(o){online=o;const s=$('status');s.innerText=t(o?'online':'offline');s.className='st'+(o?'':' off')}
 
 onSnapshot(collection(db,"classes"),s=>{classes=[];s.forEach(d=>classes.push(d.data()));setStatus(true);renderAll()},e=>{console.error(e);setStatus(false)});
+let inc=[];
+onSnapshot(collection(db,"incidents"),s=>{inc=[];s.forEach(d=>inc.push({id:d.id,...d.data()}));renderAll()},e=>console.error(e));
 onSnapshot(collection(db,"attendance"),s=>{att=[];s.forEach(d=>att.push(d.data()));setStatus(true);renderAll()},e=>{console.error(e);setStatus(false)});
 
 // ---- Классы: қўшиш/ўзгартириш (merge: руководитель ва бошқа маълумот ўчмайди) ----
@@ -234,7 +255,21 @@ window.delAtt=async()=>{if(!ed||!confirm(t('delConfirm')))return;const {c,date}=
 window.shiftDay=d=>{const [y,m,dd]=($('dday').value||today()).split('-').map(Number);$('dday').value=fmt(new Date(y,m-1,dd+d));renderAll()};
 window.setToday=()=>{$('dday').value=today();renderAll()};
 
-window.renderAll=()=>{renderDay();renderWeek();renderManage()};
+function renderInc(){
+ const sh=$('shift').value,date=$('dday').value||today();
+ const day=inc.filter(x=>x.date===date&&x.shift===sh).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+ const del=x=>`<td class="noprint"><button class="ed" onclick="delInc('${x.id}')">🗑</button></td>`;
+ const rows=(arr,fn)=>arr.length?arr.map((x,n)=>`<tr><td>${n+1}</td>${fn(x)}${del(x)}</tr>`).join(''):`<tr><td colspan="6" class="mu">${t('noInc')}</td></tr>`;
+ const late=day.filter(x=>x.type==='late').sort((a,b)=>(b.minutes||0)-(a.minutes||0));
+ $('i-late').innerHTML=rows(late,x=>`<td style="text-align:left"><b>${esc(x.name)}</b></td><td>${esc(x.className)}</td><td>${esc(x.time)}</td><td><b>+${x.minutes} ${t('min')}</b></td>`);
+ $('i-exc').innerHTML=rows(day.filter(x=>x.type==='excused'),x=>`<td style="text-align:left"><b>${esc(x.name)}</b></td><td>${esc(x.className)}</td><td>${esc(x.reason)}</td>`);
+ $('i-teach').innerHTML=rows(day.filter(x=>x.type==='teacher'),x=>`<td style="text-align:left"><b>${esc(x.name)}</b></td><td>${esc(x.className)}</td><td>${esc(x.lesson)}</td><td>${esc(x.note)||'—'}</td>`);
+ const top=late[0];
+ $('i-top').innerHTML=top?`<div class="note" style="background:#fff7ed;border:1px solid #fed7aa;padding:10px 12px;border-radius:8px;font-size:15px;margin-top:12px">⏰ ${t('topDay')}: <b>${esc(top.name)}</b> (${esc(top.className)}) — <b>${top.minutes} ${t('min')}</b></div>`:'';
+}
+window.delInc=async i=>{if(!confirm(t('delInc')))return;try{await deleteDoc(doc(db,"incidents",i))}catch(e){alert("Xatolik: "+e.message)}};
+
+window.renderAll=()=>{renderDay();renderWeek();renderManage();renderInc()};
 
 function renderManage(){
  const list=classes.filter(c=>c.shift===$('shift').value).sort(byCls);
@@ -247,17 +282,17 @@ function renderDay(){
  const sh=$('shift').value,date=$('dday').value||today();
  $('pt-day').innerText=`${t('dy')}: ${date}, ${sh}-${t('sh')}`;
  const list=classes.filter(c=>c.shift===sh).sort(byCls);
- let S={tot:0,t2:0,l1:0,l2:0,late:0,l6:0,esc:0},miss=[],h='';
+ let S={tot:0,t2:0,l1:0,l2:0,late:0,l6:0,esc:0,ex:0},miss=[],h='';
  list.forEach((c,n)=>{
   const i=id(c);
   const a=att.find(x=>x.date===date&&x.shift===sh&&x.className===c.className);
   const head=`<td>${n+1}</td><td><b>${esc(c.className)}</b>${a&&a.byDirector?' ✎':''}</td><td>${esc(c.teacher)||'—'}</td><td>${c.total}</td>`;
-  if(!a){miss.push(c.className);h+=`<tr>${head}<td class="mu" colspan="7">${t('notsent')}</td><td class="noprint"><button class="ed" onclick="editAtt('${i}')">➕ ${t('addAtt')}</button></td></tr>`;return}
-  const k=calc(a,c.total);
-  S.tot+=c.total;S.l1+=k.l1||0;S.l2+=k.l2||0;S.l6+=k.l6||0;S.late+=k.late||0;S.esc+=k.esc||0;if(k.l2!==null)S.t2+=c.total;
-  h+=`<tr>${head}<td>${dash(k.l1)}</td><td>${dash(k.l2)}</td><td>${dash(k.late)}</td><td>${k.late===null?dash(null):pct(k.late,c.total)+'%'}</td><td>${dash(k.l6)}</td><td>${dash(k.esc)}</td><td><b>${k.rate===null?'—':k.rate+'%'}</b></td><td class="noprint"><button class="ed" onclick="editAtt('${i}')">✏️</button></td></tr>`});
- $('d-body').innerHTML=h||`<tr><td colspan="12" class="mu">${t('nocls')}</td></tr>`;
- $('d-tot').innerHTML=`<td colspan="3">${t('sum')}:</td><td>${S.tot}</td><td>${S.l1}</td><td>${S.l2}</td><td>${S.late}</td><td>${pct(S.late,S.tot)}%</td><td>${S.l6}</td><td>${S.esc}</td><td>${pct(S.l2,S.t2)}%</td><td class="noprint"></td>`;
+  if(!a){miss.push(c.className);h+=`<tr>${head}<td class="mu" colspan="8">${t('notsent')}</td><td class="noprint"><button class="ed" onclick="editAtt('${i}')">➕ ${t('addAtt')}</button></td></tr>`;return}
+  const k=calc(a,c.total,exN(date,sh,c.className));
+  S.ex+=(k.l2!==null?k.ex:0);S.tot+=c.total;S.l1+=k.l1||0;S.l2+=k.l2||0;S.l6+=k.l6||0;S.late+=k.late||0;S.esc+=k.esc||0;if(k.l2!==null)S.t2+=c.total;
+  h+=`<tr>${head}<td>${dash(k.l1)}</td><td>${dash(k.l2)}</td><td>${dash(k.late)}</td><td>${k.late===null?dash(null):pct(k.late,c.total)+'%'}</td><td>${dash(k.l6)}</td><td>${dash(k.esc)}</td><td>${k.ex}</td><td><b>${k.rate===null?'—':k.rate+'%'}</b></td><td class="noprint"><button class="ed" onclick="editAtt('${i}')">✏️</button></td></tr>`});
+ $('d-body').innerHTML=h||`<tr><td colspan="13" class="mu">${t('nocls')}</td></tr>`;
+ $('d-tot').innerHTML=`<td colspan="3">${t('sum')}:</td><td>${S.tot}</td><td>${S.l1}</td><td>${S.l2}</td><td>${S.late}</td><td>${pct(S.late,S.tot)}%</td><td>${S.l6}</td><td>${S.esc}</td><td>${S.ex}</td><td>${pct(S.l2+S.ex,S.t2)}%</td><td class="noprint"></td>`;
  $('d-note').innerText=miss.length?t('pending')+miss.join(', '):'';
 }
 
@@ -273,11 +308,11 @@ function renderWeek(){
  $('wrange').innerText=`${range} · ${sh}-${t('sh')}`;
  $('pt-week').innerText=`${t('wk')}: ${range}, ${sh}-${t('sh')}`;
  const list=classes.filter(c=>c.shift===sh).sort(byCls);
- const dayL2=[0,0,0,0,0,0],dayT=[0,0,0,0,0,0];
+ const dayL2=[0,0,0,0,0,0],dayT=[0,0,0,0,0,0];let wex=0;
  const rows=list.map(c=>{let sp=0,dc=0,rc=0,late=0,es=0;
   const cells=ds.map((s,i)=>{const a=att.find(x=>x.date===s&&x.shift===sh&&x.className===c.className);if(!a)return null;
-   const k=calc(a,c.total);dc++;late+=k.late||0;es+=k.esc||0;
-   if(k.l2!==null){dayL2[i]+=k.l2;dayT[i]+=c.total}
+   const k=calc(a,c.total,exN(s,sh,c.className));dc++;late+=k.late||0;es+=k.esc||0;
+   if(k.l2!==null){dayL2[i]+=k.eff;dayT[i]+=c.total;wex+=k.ex}
    if(k.rate===null)return null;sp+=k.rate;rc++;return k.rate});
   return {c,cells,avg:rc?Math.round(sp/rc):null,late,es,dc,latePct:pct(late,c.total*dc),escPct:pct(es,c.total*dc)}});
  const ok=rows.filter(r=>r.avg!==null);
@@ -292,7 +327,15 @@ function renderWeek(){
  $('g-late').innerHTML=lt.length?lt.map((r,i)=>card('l',med[i],r,r.late,`${t('lt')} · ${r.latePct}%`)).join(''):none;
  $('g-esc').innerHTML=ec.length?ec.map((r,i)=>card('e',med[i],r,r.es,`${t('es')} · ${r.escPct}%`)).join(''):none;
  const aL2=dayL2.reduce((a,b)=>a+b,0),aT=dayT.reduce((a,b)=>a+b,0),aLate=rows.reduce((a,r)=>a+r.late,0),aEs=rows.reduce((a,r)=>a+r.es,0);
- $('kpis').innerHTML=[[aT?pct(aL2,aT)+'%':'—',t('kAvg'),'#4f46e5'],[aLate,t('kLate'),'#ea580c'],[aEs,t('kEsc'),'#7c3aed'],[`${ok.length}/${rows.length}`,t('kCls'),'#16a34a']].map(k=>`<div class="kpi" style="border-color:${k[2]}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ $('kpis').innerHTML=[[aT?pct(aL2,aT)+'%':'—',t('kAvg'),'#4f46e5'],[aLate,t('kLate'),'#ea580c'],[aEs,t('kEsc'),'#7c3aed'],[`${ok.length}/${rows.length}`,t('kCls'),'#16a34a'],[wex,t('kExc'),'#0891b2']].map(k=>`<div class="kpi" style="border-color:${k[2]}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ const wi=inc.filter(x=>ds.includes(x.date)&&x.shift===sh);
+ const ag={};wi.filter(x=>x.type==='late').forEach(x=>{const k=(x.name||'').toLowerCase().replace(/\s+/g,' ')+'|'+x.className;
+  const o=ag[k]||(ag[k]={name:x.name,cls:x.className,n:0,sum:0,max:0});o.n++;o.sum+=x.minutes||0;o.max=Math.max(o.max,x.minutes||0)});
+ const ls=Object.values(ag).sort((a,b)=>b.sum-a.sum||b.n-a.n).slice(0,5);
+ $('g-ls').innerHTML=ls.length?ls.map((r,i)=>`<div class="pc l"><div class="m">${med[i]||'⏰'}</div><div class="cn" style="font-size:18px">${esc(r.name)}</div><div class="tc">🏫 ${esc(r.cls)}</div><div class="big">${r.sum} ${t('min')}</div><div class="sub">${r.n} ${t('times')} · max ${r.max} ${t('min')}</div></div>`).join(''):none;
+ const tg={};wi.filter(x=>x.type==='teacher').forEach(x=>{const k=(x.name||'').toLowerCase().replace(/\s+/g,' ');const o=tg[k]||(tg[k]={name:x.name,n:0,cl:new Set()});o.n++;o.cl.add(x.className)});
+ const ts=Object.values(tg).sort((a,b)=>b.n-a.n).slice(0,6);
+ $('g-ts').innerHTML=ts.length?ts.map(r=>`<div class="pc e"><div class="m">👨‍🏫</div><div class="cn" style="font-size:18px">${esc(r.name)}</div><div class="tc">🏫 ${esc([...r.cl].join(', '))}</div><div class="big">${r.n}</div><div class="sub">${t('times')}</div></div>`).join(''):none;
  $('w-head').innerHTML=`<tr><th>№</th><th>${t('cls')}</th><th>${t('teacher')}</th><th>${t('tot')}</th>${dates.map((x,i)=>`<th>${t('dn')[i]}<br><small>${sd(x)}</small></th>`).join('')}<th>${t('avg')}</th><th>${t('late')}</th><th>${t('esc')}</th><th>${t('days')}</th></tr>`;
  $('w-body').innerHTML=rows.map((r,n)=>`<tr><td>${n+1}</td><td><b>${esc(r.c.className)}</b></td><td>${esc(r.c.teacher)||'—'}</td><td>${r.c.total}</td>${r.cells.map(p=>p===null?'<td class="mu">—</td>':`<td>${p}%</td>`).join('')}<td><b>${r.avg===null?'—':r.avg+'%'}</b></td><td>${r.late}</td><td>${r.es}</td><td>${r.dc}</td></tr>`).join('')||`<tr><td colspan="14" class="mu">${t('nocls')}</td></tr>`;
  $('w-tot').innerHTML=`<td colspan="3">${t('sum')}:</td><td>${list.reduce((a,c)=>a+c.total,0)}</td>${dayL2.map((v,i)=>dayT[i]?`<td>${pct(v,dayT[i])}%</td>`:'<td class="mu">—</td>').join('')}<td>${aT?pct(aL2,aT)+'%':'—'}</td><td>${aLate}</td><td>${aEs}</td><td></td>`;
