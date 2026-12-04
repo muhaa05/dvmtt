@@ -330,10 +330,13 @@
     // ---------- Бугунги давомат (real-time) ----------
     onSnapshot(query(collection(db, "attendance"), where("date", "==", todayStr())), (snap) => {
         attData = {};
+        const incs = [];
         snap.forEach(d => {
             const x = d.data();
+            if (x.docType === 'incident') { incs.push({ id: d.id, ...x }); return; }   // kechikkan / sababli / ustoz yozuvlari
             attData[x.shift + '_' + x.className] = x;
         });
+        incData = incs;
         renderLive();
     });
 
@@ -468,12 +471,6 @@
     let incType = 'late';
     let timeTouched = false;
 
-    onSnapshot(query(collection(db, "incidents"), where("date", "==", todayStr())), (snap) => {
-        incData = [];
-        snap.forEach(d => incData.push({ id: d.id, ...d.data() }));
-        renderInc();
-    });
-
     const START_MIN = { '1': 8 * 60, '2': 13 * 60 };      // 1-смена 08:00, 2-смена 13:00
     const START_TXT = { '1': '08:00', '2': '13:00' };
     const pad2 = (n) => String(n).padStart(2, '0');
@@ -563,7 +560,7 @@
         const btn = el('inc-btn');
         btn.disabled = true;
         try {
-            await addDoc(collection(db, "incidents"), data);
+            await addDoc(collection(db, "attendance"), { ...data, docType: 'incident' });
             el('inc-name').value = ''; el('inc-reason').value = ''; el('inc-note').value = '';
             timeTouched = false; el('inc-time').value = nowHHMM();
             const m = el('inc-msg'); m.textContent = t.incSaved; m.style.display = 'block';
