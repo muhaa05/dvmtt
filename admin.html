@@ -212,8 +212,7 @@ function setStatus(o){online=o;const s=$('status');s.innerText=t(o?'online':'off
 
 onSnapshot(collection(db,"classes"),s=>{classes=[];s.forEach(d=>classes.push(d.data()));setStatus(true);renderAll()},e=>{console.error(e);setStatus(false)});
 let inc=[];
-onSnapshot(collection(db,"incidents"),s=>{inc=[];s.forEach(d=>inc.push({id:d.id,...d.data()}));renderAll()},e=>console.error(e));
-onSnapshot(collection(db,"attendance"),s=>{att=[];s.forEach(d=>att.push(d.data()));setStatus(true);renderAll()},e=>{console.error(e);setStatus(false)});
+onSnapshot(collection(db,"attendance"),s=>{att=[];inc=[];s.forEach(d=>{const x=d.data();if(x.docType==='incident')inc.push({id:d.id,...x});else att.push(x)});setStatus(true);renderAll()},e=>{console.error(e);setStatus(false)});
 
 // ---- Классы: қўшиш/ўзгартириш (merge: руководитель ва бошқа маълумот ўчмайди) ----
 async function save(i,data){try{await setDoc(doc(db,"classes",i),data,{merge:true})}catch(e){alert("Xatolik: "+e.message)}}
@@ -267,7 +266,7 @@ function renderInc(){
  const top=late[0];
  $('i-top').innerHTML=top?`<div class="note" style="background:#fff7ed;border:1px solid #fed7aa;padding:10px 12px;border-radius:8px;font-size:15px;margin-top:12px">⏰ ${t('topDay')}: <b>${esc(top.name)}</b> (${esc(top.className)}) — <b>${top.minutes} ${t('min')}</b></div>`:'';
 }
-window.delInc=async i=>{if(!confirm(t('delInc')))return;try{await deleteDoc(doc(db,"incidents",i))}catch(e){alert("Xatolik: "+e.message)}};
+window.delInc=async i=>{if(!confirm(t('delInc')))return;try{await deleteDoc(doc(db,"attendance",i))}catch(e){alert("Xatolik: "+e.message)}};
 
 window.renderAll=()=>{renderDay();renderWeek();renderManage();renderInc()};
 
