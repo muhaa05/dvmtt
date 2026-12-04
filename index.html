@@ -181,9 +181,13 @@
         </div>
         <div class="inc-class" id="inc-class"></div>
         <form id="inc-form">
-            <div class="form-group">
+            <div class="form-group" data-for="late teacher">
                 <label id="inc-lbl-name"></label>
                 <input type="text" id="inc-name" autocomplete="off" required>
+            </div>
+            <div class="form-group" data-for="excused">
+                <label id="inc-lbl-count"></label>
+                <input type="number" id="inc-count" min="1" inputmode="numeric" placeholder="3">
             </div>
             <div class="form-group" data-for="late">
                 <label id="inc-lbl-time"></label>
@@ -263,12 +267,12 @@
             nameStudent: "ФИО ученика", nameTeacher: "ФИО учителя",
             arrivedAt: "Время прихода (ставится автоматически)", startAt: "Начало урока", lateBy: "Опоздание", min: "мин",
             onTime: "Пришёл не позже начала урока — это не опоздание", onTimeBlock: "Время прихода не позже начала урока — опоздания нет.",
-            reasonLbl: "Причина отсутствия", reasonNote: "Такие ученики автоматически засчитываются в посещаемость.",
+            reasonLbl: "Причина (необязательно)", reasonNote: "Такие ученики автоматически засчитываются в посещаемость.",
             reasons: ["Болезнь (справка)", "Семейные обстоятельства", "Олимпиада / соревнование", "Приём у врача", "Разрешение администрации"],
             lessonLbl: "Урок, на который учитель не зашёл", noteLbl: "Примечание (необязательно)",
             btnLate: "Добавить опоздавшего", btnExcused: "Добавить (по причине)", btnTeacher: "Добавить учителя",
             pickClass: "Сначала выберите класс выше", nameReq: "Введите ФИО (минимум 3 символа)", reasonReq: "Укажите причину",
-            dupInc: "Такая запись уже есть за сегодня", incSaved: "✅ Добавлено", todayList: "Сегодня в этом классе:", lessonWord: "урок"
+            dupInc: "Такая запись уже есть за сегодня", incSaved: "✅ Добавлено", todayList: "Сегодня в этом классе:", lessonWord: "урок", countLbl: "Сколько учеников не пришли по уважительной причине", countReq: "Введите количество учеников (1 и больше)", countMax: "Количество больше, чем учеников в классе", pupils: "уч.", exReplace: "Повторный ввод заменяет прежнее число за сегодня."
         },
         kg: {
             appTitle: "Катышууну киргизүү",
@@ -298,12 +302,12 @@
             nameStudent: "Окуучунун ФАА", nameTeacher: "Мугалимдин ФАА",
             arrivedAt: "Келген убакыт (автоматтык коюлат)", startAt: "Сабактын башталышы", lateBy: "Кечигүү", min: "мин",
             onTime: "Сабак башталганга чейин келген — кечиккен эмес", onTimeBlock: "Келген убакыт сабактын башталышынан кеч эмес — кечиккен эмес.",
-            reasonLbl: "Келбей калуу себеби", reasonNote: "Мындай окуучулар катышууга автоматтык эсептелет.",
+            reasonLbl: "Себеби (милдеттүү эмес)", reasonNote: "Мындай окуучулар катышууга автоматтык эсептелет.",
             reasons: ["Оору (справка)", "Үй-бүлөлүк жагдай", "Олимпиада / мелдеш", "Дарыгерге бару", "Администрациянын уруксаты"],
             lessonLbl: "Мугалим кирбеген сабак", noteLbl: "Эскертүү (милдеттүү эмес)",
             btnLate: "Кечиккенди кошуу", btnExcused: "Кошуу (себептүү)", btnTeacher: "Мугалимди кошуу",
             pickClass: "Адегенде жогордон класс тандаңыз", nameReq: "ФАА жазыңыз (кеминде 3 белги)", reasonReq: "Себепти жазыңыз",
-            dupInc: "Бул жазуу бүгүн мурун эле бар", incSaved: "✅ Кошулду", todayList: "Бүгүн бул класста:", lessonWord: "сабак"
+            dupInc: "Бул жазуу бүгүн мурун эле бар", incSaved: "✅ Кошулду", todayList: "Бүгүн бул класста:", lessonWord: "сабак", countLbl: "Канча окуучу себептүү келген жок", countReq: "Окуучулардын санын жазыңыз (1 же көп)", countMax: "Сан класстагы окуучулардан көп", pupils: "окуу.", exReplace: "Кайра киргизсеңиз, бүгүнкү мурунку сан алмашат."
         }
     };
 
@@ -501,16 +505,20 @@
         document.querySelectorAll('#inc-tabs button').forEach(b => {
             const ty = b.dataset.type;
             b.className = ty === incType ? 'on' : '';
-            b.textContent = `${t['tab_' + ty]} (${mine.filter(x => x.type === ty).length})`;
+            const n = mine.filter(x => x.type === ty).reduce((a, x) => a + (ty === 'excused' ? (x.count || 1) : 1), 0);
+            b.textContent = `${t['tab_' + ty]} (${n})`;
         });
         document.querySelectorAll('#inc-form [data-for]').forEach(x => {
             x.style.display = x.dataset.for.split(' ').includes(incType) ? 'block' : 'none';
         });
         el('inc-class').textContent = cls ? `${t.lblClass}: ${cls} · ${t.lblShift}: ${shift}` : t.pickClass;
         el('inc-lbl-name').textContent = incType === 'teacher' ? t.nameTeacher : t.nameStudent;
+        el('inc-lbl-count').textContent = t.countLbl;
+        el('inc-name').required = incType !== 'excused';
+        el('inc-count').required = incType === 'excused';
         el('inc-lbl-time').textContent = t.arrivedAt;
         el('inc-lbl-reason').textContent = t.reasonLbl;
-        el('inc-note-exc').textContent = t.reasonNote;
+        el('inc-note-exc').textContent = t.reasonNote + ' ' + t.exReplace;
         el('inc-lbl-lesson').textContent = t.lessonLbl;
         el('inc-lbl-note').textContent = t.noteLbl;
         el('inc-reasons').innerHTML = t.reasons.map(r => `<option value="${escH(r)}">`).join('');
@@ -526,7 +534,7 @@
         el('inc-list').innerHTML = list.length ? `<div class="inc-h">${t.todayList}</div>` + list.map(x => {
             let d = '';
             if (x.type === 'late') d = `${escH(x.time)} (+${x.minutes} ${t.min})`;
-            else if (x.type === 'excused') d = escH(x.reason);
+            else if (x.type === 'excused') return `<div class="inc-row"><b>${x.count || 1} ${t.pupils}</b>${x.reason ? ' — ' + escH(x.reason) : ''}</div>`;
             else d = `${x.lesson}-${t.lessonWord}${x.note ? ' · ' + escH(x.note) : ''}`;
             return `<div class="inc-row"><b>${escH(x.name)}</b> — ${d}</div>`;
         }).join('') : '';
@@ -538,7 +546,7 @@
         const shift = el('shift-select').value, className = el('class-select').value;
         const name = el('inc-name').value.trim().replace(/\s+/g, ' ');
         if (!className) return alert(t.pickClass);
-        if (name.length < 3) return alert(t.nameReq);
+        if (incType !== 'excused' && name.length < 3) return alert(t.nameReq);
 
         const data = { type: incType, date: todayStr(), shift, className, name, createdAt: Date.now() };
         if (incType === 'late') {
@@ -547,21 +555,29 @@
             data.time = el('inc-time').value;
             data.minutes = mins;
         } else if (incType === 'excused') {
-            const r = el('inc-reason').value.trim();
-            if (!r) return alert(t.reasonReq);
-            data.reason = r;
+            const cnt = parseInt(el('inc-count').value);
+            if (!cnt || cnt < 1) return alert(t.countReq);
+            const cls = classesData.find(c => c.shift === shift && c.className === className);
+            if (cls && cnt > cls.total) return alert(t.countMax);
+            data.name = '';
+            data.count = cnt;
+            data.reason = el('inc-reason').value.trim();
         } else {
             data.lesson = el('inc-lesson').value;
             data.note = el('inc-note').value.trim();
         }
         const key = (x) => [x.type, x.shift, x.className, x.name.toLowerCase(), x.type === 'teacher' ? x.lesson : ''].join('|');
-        if (incData.some(x => key(x) === key(data))) return alert(t.dupInc);
+        if (incType !== 'excused' && incData.some(x => key(x) === key(data))) return alert(t.dupInc);
 
         const btn = el('inc-btn');
         btn.disabled = true;
         try {
-            await addDoc(collection(db, "attendance"), { ...data, docType: 'incident' });
-            el('inc-name').value = ''; el('inc-reason').value = ''; el('inc-note').value = '';
+            if (incType === 'excused') {   // har bir sinf uchun kuniga bitta yozuv: qayta kiritilsa son almashadi
+                await setDoc(doc(db, "attendance", `exc_${data.date}_${shift}_${className}`), { ...data, docType: 'incident' });
+            } else {
+                await addDoc(collection(db, "attendance"), { ...data, docType: 'incident' });
+            }
+            el('inc-name').value = ''; el('inc-reason').value = ''; el('inc-note').value = ''; el('inc-count').value = '';
             timeTouched = false; el('inc-time').value = nowHHMM();
             const m = el('inc-msg'); m.textContent = t.incSaved; m.style.display = 'block';
             setTimeout(() => m.style.display = 'none', 2500);
